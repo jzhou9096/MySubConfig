@@ -1,0 +1,29 @@
+{
+  "log": { "level": "info" },
+  "dns": {
+    "servers": [
+      { "tag": "dns_proxy", "address": "https://8.8.8.8/dns-query" },
+      { "tag": "dns_direct", "address": "223.5.5.5", "detour": "direct" }
+    ]
+  },
+  "outbounds": [
+    {
+      "type": "selector",
+      "tag": "🚀 节点选择",
+      "outbounds": ["⚡ 自动选择", "INSERT_NAMES_HERE", "direct"]
+    },
+    {
+      "type": "urltest",
+      "tag": "⚡ 自动选择",
+      "outbounds": ["INSERT_NAMES_HERE"],
+      "url": "http://www.gstatic.com/generate_204"
+    },
+    "INSERT_PROXIES_HERE",
+    { "type": "direct", "tag": "direct" }
+  ],
+  "route": {
+    "rules": [{ "geoip": ["private", "cn"], "outbound": "direct" }],
+    "final": "🚀 节点选择",
+    "auto_detect_interface": true
+  }
+}
