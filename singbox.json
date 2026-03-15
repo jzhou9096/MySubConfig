@@ -1,29 +1,54 @@
 {
-  "log": { "level": "info" },
+  "log": { "disabled": false, "level": "info", "timestamp": true },
   "dns": {
     "servers": [
-      { "tag": "dns_proxy", "address": "https://8.8.8.8/dns-query" },
-      { "tag": "dns_direct", "address": "223.5.5.5", "detour": "direct" }
-    ]
+      { "tag": "dns_proxy", "address": "tls://1.1.1.1", "address_resolver": "dns_resolver" },
+      { "tag": "dns_direct", "address": "h3://dns.alidns.com/dns-query", "address_resolver": "dns_resolver", "detour": "DIRECT" },
+      { "tag": "dns_fakeip", "address": "fakeip" },
+      { "tag": "dns_resolver", "address": "223.5.5.5", "detour": "DIRECT" },
+      { "tag": "block", "address": "rcode://success" }
+    ],
+    "rules": [
+      { "outbound": ["any"], "server": "dns_resolver" },
+      { "geosite": ["category-ads-all"], "server": "dns_block", "disable_cache": true },
+      { "geosite": ["geolocation-!cn"], "query_type": ["A", "AAAA"], "server": "dns_fakeip" },
+      { "geosite": ["geolocation-!cn"], "server": "dns_proxy" }
+    ],
+    "final": "dns_direct",
+    "fakeip": { "enabled": true, "inet4_range": "198.18.0.0/15" }
   },
+  "inbounds": [
+    { "type": "mixed", "tag": "mixed-in", "listen": "0.0.0.0", "listen_port": 2080 },
+    { "type": "tun", "tag": "tun-in", "inet4_address": "172.19.0.1/30", "auto_route": true, "strict_route": true, "stack": "mixed", "sniff": true }
+  ],
   "outbounds": [
-    {
-      "type": "selector",
-      "tag": "🚀 节点选择",
-      "outbounds": ["⚡ 自动选择", "INSERT_NAMES_HERE", "direct"]
-    },
-    {
-      "type": "urltest",
-      "tag": "⚡ 自动选择",
-      "outbounds": ["INSERT_NAMES_HERE"],
-      "url": "http://www.gstatic.com/generate_204"
-    },
-    "INSERT_PROXIES_HERE",
-    { "type": "direct", "tag": "direct" }
+    { "type": "direct", "tag": "DIRECT" },
+    { "type": "block", "tag": "REJECT" },
+    { "type": "dns", "tag": "dns-out" },
+    
+    "{{INSERT_PROXIES_HERE}}",
+
+    { "type": "selector", "tag": "🚀 节点选择", "outbounds": ["♻️ 自动选择", "DIRECT", "INSERT_NAMES_HERE"] },
+    { "type": "urltest", "tag": "♻️ 自动选择", "outbounds": ["INSERT_NAMES_HERE"], "url": "http://www.gstatic.com/generate_204", "interval": "5m", "tolerance": 50 },
+    { "type": "selector", "tag": "🌍 国外媒体", "outbounds": ["🚀 节点选择", "♻️ 自动选择", "DIRECT", "INSERT_NAMES_HERE"] },
+    { "type": "selector", "tag": "📲 电报信息", "outbounds": ["🚀 节点选择", "DIRECT", "INSERT_NAMES_HERE"] },
+    { "type": "selector", "tag": "Ⓜ️ 微软服务", "outbounds": ["DIRECT", "🚀 节点选择", "INSERT_NAMES_HERE"] },
+    { "type": "selector", "tag": "🍎 苹果服务", "outbounds": ["🚀 节点选择", "DIRECT", "INSERT_NAMES_HERE"] },
+    { "type": "selector", "tag": "📢 谷歌FCM", "outbounds": ["🚀 节点选择", "DIRECT", "♻️ 自动选择", "INSERT_NAMES_HERE"] },
+    { "type": "selector", "tag": "🎯 全球直连", "outbounds": ["DIRECT", "🚀 节点选择", "♻️ 自动选择"] },
+    { "type": "selector", "tag": "🛑 全球拦截", "outbounds": ["REJECT", "DIRECT"] },
+    { "type": "selector", "tag": "🍃 应用净化", "outbounds": ["REJECT", "DIRECT"] },
+    { "type": "selector", "tag": "🐟 漏网之鱼", "outbounds": ["🚀 节点选择", "DIRECT", "♻️ 自动选择", "INSERT_NAMES_HERE"] },
+    { "type": "selector", "tag": "GLOBAL", "outbounds": ["DIRECT", "INSERT_NAMES_HERE"] }
   ],
   "route": {
-    "rules": [{ "geoip": ["private", "cn"], "outbound": "direct" }],
-    "final": "🚀 节点选择",
-    "auto_detect_interface": true
+    "rules": [
+      { "clash_mode": "Global", "outbound": "GLOBAL" },
+      { "clash_mode": "Direct", "outbound": "DIRECT" },
+      { "protocol": "dns", "outbound": "dns-out" },
+      { "geoip": "cn", "outbound": "🎯 全球直连" }
+    ],
+    "auto_detect_interface": true,
+    "final": "🐟 漏网之鱼"
   }
 }
